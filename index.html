@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Black Panther</title>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+
+<!-- SheetJS for Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<!-- jsPDF & html2canvas for PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{--red:#dc2626;--black:#000000;--green:#16a34a;--white:#ffffff;--dark-blue:#1e3a8a;--orange:#f97316;--bg:#1e3a8a;--card:#fff;--text:#1f2937;}
+*{box-sizing:border-box}
+body{font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:linear-gradient(135deg, var(--dark-blue) 0%, #0f172a 50%, var(--orange) 100%);color:var(--text);min-height:100vh;}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);border-bottom:3px solid var(--orange);box-shadow:0 2px 4px rgba(0,0,0,0.2);}
+header .left{display:flex;align-items:center;gap:12px}
+header img.logo{height:52px;width:auto;border-radius:8px;}
+header h1{font-size:22px;font-weight:800;margin:0;color:var(--black);}
+header small{display:block;font-size:13px;color:var(--orange);margin-top:2px;font-weight:600;}
+nav button{background:none;border:none;font-weight:600;padding:8px 12px;cursor:pointer;border-radius:6px;color:var(--text);transition:all 0.3s ease;}
+nav button.active{background:var(--orange);color:var(--white);box-shadow:0 2px 4px rgba(249,115,22,0.3);}
+nav button:hover{background:var(--green);color:var(--white);transform:translateY(-1px);}
+main{padding:28px;max-width:900px;margin:auto;}
+.card{background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);padding:20px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.3);margin-bottom:24px;border-left:4px solid var(--orange);}
+label{display:block;margin-bottom:6px;font-weight:600;color:var(--black);}
+input,textarea{width:100%;padding:10px;border:2px solid #e5e7eb;border-radius:6px;margin-bottom:14px;font-size:14px;transition:border-color 0.3s ease;}
+input:focus,textarea:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba(249,115,22,0.1);}
+.btn{background:var(--orange);color:var(--white);border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:600;transition:all 0.3s ease;box-shadow:0 2px 4px rgba(249,115,22,0.3);}
+.btn:hover{background:#ea580c;transform:translateY(-1px);box-shadow:0 4px 8px rgba(249,115,22,0.4);}
+footer{text-align:center;padding:16px;background:rgba(0,0,0,0.8);backdrop-filter:blur(10px);color:var(--white);border-top:3px solid var(--orange);}
+footer img{height:50px;width:auto;margin-top:6px;}
+.empty{color:var(--black);text-align:center;padding:20px;opacity:0.7;}
+.id-badge{background:var(--green);color:var(--white);padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;}
+table, th, td{border:1px solid #ddd;padding:8px;text-align:left;}
+th{background:#f8fafc;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="left">
+    <img src="Black Panther Logo.jpg" alt="Black Panther Logo" class="logo"/>
+    <div>
+      <h1>Black Panther</h1>
+      <small>अन्यायाचा प्रतिकार...</small>
+    </div>
+  </div>
+  <nav>
+    <button class="active" data-page="about">Home</button>
+    <button data-page="register">Registration</button>
+    <button data-page="upcoming">Upcoming</button>
+    <button data-page="owner">Admin</button>
+  </nav>
+</header>
+
+<main>
+  <!-- About Section -->
+  <section id="about" class="card">
+    <h2>About Black Panther</h2>
+    <p>Welcome to the Black Panther Registration Portal. This system allows members to register easily, verify Aadhaar details, and receive approval with a unique ID. Our motto: <b>अन्यायाचा प्रतिकार...</b></p>
+  </section>
+
+  <!-- Registration Section -->
+  <section id="register" class="card" style="display:none;">
+    <h2>Registration Form</h2>
+    <form id="regForm">
+      <label>Full Name</label><input type="text" id="name" required/>
+      <label>Email</label><input type="email" id="email" required/>
+      <label>Phone</label><input type="text" id="phone" required/>
+      <label>Address</label><textarea id="address" rows="3" required></textarea>
+      <label>Aadhaar Number</label><input type="text" id="aadhaar" required maxlength="12" pattern="\d{12}"/>
+      <label>Passport Size Photo</label><input type="file" id="photo" accept="image/*" required/>
+      <button type="submit" class="btn">Submit Registration</button>
+    </form>
+    <div id="regMsg"></div>
+  </section>
+
+  <!-- Upcoming Section -->
+  <section id="upcoming" class="card" style="display:none;">
+    <h2>Upcoming Events</h2>
+    <div id="upcomingContent"><p>No upcoming announcements yet.</p></div>
+  </section>
+
+  <!-- Admin Section -->
+  <section id="owner" class="card" style="display:none;">
+    <h2>Admin Panel <span id="roleBadge" class="id-badge" style="display:none;margin-left:8px;"></span></h2>
+    <input type="password" id="pass" placeholder="Enter passcode"/>
+    <button class="btn" id="verifyBtn">Login</button>
+
+    <div id="ownerPanel" style="display:none;margin-top:20px;">
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+        <button class="btn" id="manageRegBtn" style="background:var(--red);">Manage Registrations</button>
+        <button class="btn" id="manageEventsBtn" style="background:var(--green);">Manage Events</button>
+      </div>
+
+      <!-- Registrations Management -->
+      <div id="regManagement" style="display:block;">
+        <div style="margin-bottom:15px;display:flex;gap:10px;">
+          <button class="btn" id="tabPending" style="background:var(--orange);">Pending</button>
+          <button class="btn" id="tabApproved" style="background:#16a34a;">Approved</button>
+        </div>
+        <div id="pendingList" class="empty">No pending registrations.</div>
+        <div id="approvedList" class="empty" style="display:none;">No approved registrations yet.</div>
+      </div>
+
+      <!-- Events Management -->
+      <div id="eventsManagement" style="display:none;">
+        <h3>Manage Events</h3>
+        <div style="margin-bottom:15px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="eventTitle" placeholder="Event Title" style="flex:1;min-width:200px;"/>
+          <input type="date" id="eventDate" style="min-width:160px;"/>
+          <input type="file" id="eventImage" accept="image/*" style="min-width:220px;"/>
+        </div>
+        <textarea id="eventDesc" rows="3" placeholder="Event Description" style="width:100%;margin-bottom:10px;"></textarea>
+        <button class="btn" id="addEventBtn" style="background:var(--orange);">Add Event</button>
+        <div id="eventsList" class="card" style="margin-top:20px;">Loading events...</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>© 2025 Black Panther</div>
+</footer>
+
+<script>
+// Nav switching
+const navBtns=document.querySelectorAll('nav button');
+const sections=document.querySelectorAll('main section');
+navBtns.forEach(btn=>btn.addEventListener('click',()=>{
+  navBtns.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  sections.forEach(sec=>sec.style.display='none');
+  document.getElementById(btn.dataset.page).style.display='block';
+}));
+
+// Firebase Init
+const firebaseConfig={
+apiKey:"AIzaSyBXWvJ8nfJ2C129e_gzy4NF6Ug3TYyLECA",
+authDomain:"index-f02c8.firebaseapp.com",
+projectId:"index-f02c8",
+storageBucket:"index-f02c8.firebasestorage.app",
+messagingSenderId:"362064790599",
+appId:"1:362064790599:web:d8d13f0d41d4b07142dd62"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+
+// Registration form
+document.getElementById('regForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  const file=document.getElementById('photo').files[0];
+  const reader=new FileReader();
+  reader.onloadend=async()=>{
+    const base64=reader.result;
+    await db.collection('registrations').add({
+      name:name.value,email:email.value,phone:phone.value,
+      address:address.value,aadhaar:aadhaar.value,
+      photoBase64:base64,status:'pending',
+      timestamp:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    regMsg.innerText='Registration submitted successfully!';
+    this.reset();
+  };
+  reader.readAsDataURL(file);
+});
+
+// Admin login
+document.getElementById('verifyBtn').addEventListener('click',()=>{
+  if(document.getElementById('pass').value==="Admin123"){
+    document.getElementById('ownerPanel').style.display='block';
+    roleBadge.style.display='inline-block';
+    roleBadge.innerText='Admin';
+    loadRegistrations();
+  }else alert('Wrong passcode');
+});
+
+// Load registrations
+async function loadRegistrations(){
+  const pending=document.getElementById('pendingList');
+  const approved=document.getElementById('approvedList');
+  const snap=await db.collection('registrations').orderBy('timestamp','desc').get();
+  let p='',a='';
+  snap.forEach(doc=>{
+    const d=doc.data(),id=doc.id,img=d.photoBase64?`<br><img src="${d.photoBase64}" width="80" style="border-radius:6px;">`:'';
+    const card=`<div style="border:1px solid #ccc;padding:8px;margin-bottom:5px;border-radius:6px;">
+      <strong>${d.name}</strong> (${d.email})${img}<br>
+      ${d.status==='pending'?`<button class="btn" onclick="approve('${id}')">Approve</button>`:''}
+      <button class="btn" style="background:#dc2626;" onclick="deleteReg('${id}')">Delete</button></div>`;
+    d.status==='pending'?p+=card:a+=card;
+  });
+  pending.innerHTML=p||'<div class="empty">No pending registrations.</div>';
+  approved.innerHTML=a||'<div class="empty">No approved registrations.</div>';
+}
+window.approve=async id=>{await db.collection('registrations').doc(id).update({status:'approved'});loadRegistrations();}
+window.deleteReg=async id=>{if(confirm('Delete this registration?')){await db.collection('registrations').doc(id).delete();loadRegistrations();}}
+tabPending.onclick=()=>{tabPending.style.background='var(--orange)';tabApproved.style.background='#16a34a';pendingList.style.display='block';approvedList.style.display='none';}
+tabApproved.onclick=()=>{tabApproved.style.background='var(--orange)';tabPending.style.background='#16a34a';approvedList.style.display='block';pendingList.style.display='none';}
+
+// Switch panels
+manageEventsBtn.onclick=()=>{regManagement.style.display='none';eventsManagement.style.display='block';loadEvents();}
+manageRegBtn.onclick=()=>{eventsManagement.style.display='none';regManagement.style.display='block';}
+
+// EVENTS MANAGEMENT
+async function loadEvents(){
+  const list=document.getElementById('eventsList');
+  list.innerHTML='Loading...';
+  const snap=await db.collection('events').orderBy('date','desc').get();
+  if(snap.empty){list.innerHTML='<div class="empty">No events found.</div>';return;}
+  let html='';
+  snap.forEach(doc=>{
+    const e=doc.data();
+    html+=`<div style="border:1px solid #ccc;padding:8px;margin-bottom:8px;border-radius:6px;">
+      <strong>${e.title}</strong><br>Date: ${e.date}<br>
+      ${e.imageBase64?`<img src="${e.imageBase64}" width="100" style="margin:5px 0;border-radius:6px;">`:''}
+      <p>${e.desc}</p>
+      <button class="btn" style="background:var(--orange);" onclick="editEvent('${doc.id}')">Edit</button>
+      <button class="btn" style="background:var(--red);" onclick="deleteEvent('${doc.id}')">Delete</button>
+    </div>`;
+  });
+  list.innerHTML=html;
+}
+
+document.getElementById('addEventBtn').addEventListener('click',async()=>{
+  const title=eventTitle.value.trim(),date=eventDate.value,desc=eventDesc.value.trim(),file=eventImage.files[0];
+  if(!title||!date||!desc)return alert('Please fill all fields');
+  let img='';
+  if(file){const r=new FileReader();r.onloadend=async()=>{img=r.result;await saveEvent(title,date,desc,img);} ;r.readAsDataURL(file);}
+  else await saveEvent(title,date,desc,'');
+});
+async function saveEvent(title,date,desc,img){
+  await db.collection('events').add({title,date,desc,imageBase64:img,timestamp:firebase.firestore.FieldValue.serverTimestamp()});
+  alert('Event added');eventTitle.value=eventDate.value=eventDesc.value='';eventImage.value='';loadEvents();loadUpcomingEvents();
+}
+window.editEvent=async id=>{
+  const d=await db.collection('events').doc(id).get();if(!d.exists)return;
+  const e=d.data(),t=prompt('Edit title:',e.title),dt=prompt('Edit date:',e.date),ds=prompt('Edit desc:',e.desc);
+  if(t&&dt&&ds){await db.collection('events').doc(id).update({title:t,date:dt,desc:ds});alert('Updated');loadEvents();loadUpcomingEvents();}
+}
+window.deleteEvent=async id=>{
+  if(confirm('Delete this event?')){await db.collection('events').doc(id).delete();alert('Deleted');loadEvents();loadUpcomingEvents();}
+}
+
+// UPCOMING EVENTS
+async function loadUpcomingEvents(){
+  const div=document.getElementById('upcomingContent');
+  const snap=await db.collection('events').orderBy('date','asc').get();
+  if(snap.empty){div.innerHTML='<p>No upcoming events.</p>';return;}
+  let html='';
+  snap.forEach(doc=>{
+    const e=doc.data();
+    html+=`<div style="border:1px solid #ccc;padding:10px;margin-bottom:10px;border-radius:6px;background:rgba(255,255,255,0.9);">
+      <h4>${e.title}</h4><small>Date: ${e.date}</small><br>
+      ${e.imageBase64?`<img src="${e.imageBase64}" width="200" style="margin:10px 0;border-radius:6px;">`:''}
+      <p>${e.desc}</p></div>`;
+  });
+  div.innerHTML=html;
+}
+loadUpcomingEvents();
+</script>
+</body>
+</html>
